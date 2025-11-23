@@ -53,6 +53,20 @@ fi
 # Replace variables in ovpn config file
 sed -i 's/%HOST_TUN_PROTOCOL%/'"$HOST_TUN_PROTOCOL"'/g' /etc/openvpn/server.conf
 
+# If DNS environment variable is provided, replace DNS push options accordingly
+if [[ -n "${DNS}" ]]; then
+    echo "$(datef) DNS environment variable detected: ${DNS}. Applying to OpenVPN server.conf"
+    # Remove existing DNS push lines
+    sed -i '/^push \"dhcp-option DNS /d' /etc/openvpn/server.conf
+    # Normalize comma-separated list to space-separated
+    DNS_LIST=$(echo "$DNS" | tr ',' ' ')
+    for dns_ip in $DNS_LIST; do
+        if [[ -n "$dns_ip" ]]; then
+            echo "push \"dhcp-option DNS $dns_ip\"" >> /etc/openvpn/server.conf
+        fi
+    done
+fi
+
 # Allow ${HOST_TUN_PROTOCOL} traffic on port 1194.
 iptables -A INPUT -i $ADAPTER -p ${HOST_TUN_PROTOCOL} -m state --state NEW,ESTABLISHED --dport 1194 -j ACCEPT
 iptables -A OUTPUT -o $ADAPTER -p ${HOST_TUN_PROTOCOL} -m state --state ESTABLISHED --sport 1194 -j ACCEPT
