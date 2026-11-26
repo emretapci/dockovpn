@@ -21,6 +21,7 @@ Out of the box stateless VPN server docker image which starts in just a few seco
 
 ```bash
 docker run -it --rm --cap-add=NET_ADMIN \
+-v dockovpn_data:/opt/Dockovpn_data \
 -p 1194:1194/udp -p 80:8080/tcp \
 --name dockovpn alekslitvinenk/openvpn
 ```
@@ -100,6 +101,7 @@ DOCKOVPN_CONFIG_PORT=<custom port>
 DOCKOVPN_TUNNEL_PORT=<custom port>
 DOCKOVPN_TUNNEL_PROTOCOL=<custom protocol>
 docker run -it --rm --cap-add=NET_ADMIN \
+-v dockovpn_data:/opt/Dockovpn_data \
 -p $DOCKOVPN_TUNNEL_PORT:1194/$DOCKOVPN_TUNNEL_PROTOCOL -p $DOCKOVPN_CONFIG_PORT:8080/tcp \
 -e HOST_CONF_PORT="$DOCKOVPN_CONFIG_PORT" \
 -e HOST_TUN_PORT="$DOCKOVPN_TUNNEL_PORT" \
@@ -120,6 +122,7 @@ docker run -it --rm --cap-add=NET_ADMIN \
 
 ```bash
 docker run -it --rm --cap-add=NET_ADMIN \
+-v dockovpn_data:/opt/Dockovpn_data \
 -p 1194:1194/udp -p 80:8080/tcp \
 --name dockovpn alekslitvinenk/openvpn -r
 ```
@@ -156,6 +159,7 @@ Copy & paste the following command to run docker-openvpn:<br>
 
 ```bash
 docker run -it --rm --cap-add=NET_ADMIN \
+-v dockovpn_data:/opt/Dockovpn_data \
 -p 1194:1194/udp -p 80:8080/tcp \
 --name dockovpn alekslitvinenk/openvpn
 ```
@@ -191,11 +195,13 @@ Congratulations, now you're all set and can safely browse the internet.
 
 ## Persisting configuration
 
-There's a possibility to persist generated files in volume storage. Run docker with
+Server keys, certificates and generated client configs are stored in `/opt/Dockovpn_data` inside the container. Mount a named docker volume at that path so they survive container recreation:
 
 ```bash
--v openvpn_conf:/opt/Dockovpn_data
+-v dockovpn_data:/opt/Dockovpn_data
 ```
+
+As long as the same volume is mounted, recreating the container (`docker rm` + `docker run`, or `docker-compose up --force-recreate`) reuses the existing PKI and client configs instead of regenerating them. To start over from scratch, remove the volume with `docker volume rm dockovpn_data`.
 
 ## Alternative way. Run with docker-compose
 
@@ -208,7 +214,7 @@ docker-compose up -d && \
 docker-compose exec -d dockovpn wget -O /opt/Dockovpn/client.ovpn localhost:8080
 ```
 
-After run this command you can find your `client.ovpn` inside `openvpn_conf` folder.
+After run this command you can get your `client.ovpn` with `docker cp dockovpn:/opt/Dockovpn_data/clients/<client-id>/client.ovpn .` (list client ids with `docker exec dockovpn ./listconfigs.sh`).
 
 ## Other resources
 
